@@ -44,21 +44,40 @@
   #browserTip b{color:#ffe0a0}
   #browserTip .step{background:rgba(255,255,255,.13);border-radius:8px;padding:8px 10px;margin-top:8px}
 </style>
-<script src="ar_assets/aframe.min.js?v=7"></script>
-<script src="ar_assets/mindar-image-aframe.prod.js?v=7"></script>
+<script>
+// 摄像头高清约束：MindAR内部用 getUserMedia({video:{facingMode:"environment"}})，
+// 这里在库加载前包裹一层，注入高分辨率约束，让扫书页的画面更清楚。
+(function(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  navigator.mediaDevices.getUserMedia = function(constraints){
+    if(constraints && constraints.video && typeof constraints.video === 'object'){
+      const v = constraints.video;
+      v.width  = v.width  || {ideal: 2560};
+      v.height = v.height || {ideal: 1440};
+      if(v.facingMode === undefined) v.facingMode = {ideal:'environment'};
+      v.frameRate = v.frameRate || {ideal: 30};
+    }
+    return orig(constraints);
+  };
+})();
+</script>
+<script src="ar_assets/aframe.min.js?v=8"></script>
+<script src="ar_assets/mindar-image-aframe.prod.js?v=8"></script>
 </head>
 <body>
 <div id="camwrap">
   <a-scene id="scene"
     mindar-image="imageTargetSrc: ar_assets/target.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001;"
+    renderer="antialias: true; alpha: true; colorManagement: true; devicePixelRatio: 2; precision: high"
     vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: false">
     <a-assets>
       <img id="pic" src="ar_assets/duck.png" crossorigin="anonymous">
       <img id="glow" src="ar_assets/glow.png" crossorigin="anonymous">
       <!-- 鸳鸯36帧精灵图：AR引擎不播放GIF，改为逐帧绘制到canvas -->
-      <img id="sheet" src="ar_assets/duck_sheet.png?v=7" crossorigin="anonymous">
-      <canvas id="gifCanvas" width="200" height="200"></canvas>
+      <img id="sheet" src="ar_assets/duck_sheet_v8.webp?v=8" crossorigin="anonymous">
+      <canvas id="gifCanvas" width="320" height="320"></canvas>
     </a-assets>
     <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false; rayOrigin: mouse"></a-camera>
     <a-entity id="target" mindar-image-target="targetIndex: 0">
@@ -132,7 +151,7 @@
 <div id="browserTip">
   <b>⚠ 当前在微信/QQ内置浏览器打开</b>
   <div>这里的摄像头 AR 通常无法运行。请点右上角 <b>···</b> → 选 <b>「在浏览器打开」</b>，用 Chrome / Edge / 系统浏览器打开本页。</div>
-  <div class="step">也可以复制网址到手机浏览器打开：<b>https://tututud123.github.io/shanhaijing-ar/?v=7</b></div>
+  <div class="step">也可以复制网址到手机浏览器打开：<b>https://tututud123.github.io/shanhaijing-ar/?v=8</b></div>
 </div>
 
 <div id="startMask">
@@ -164,7 +183,7 @@ const vid = document.getElementById('floatvid');
 const gifCanvas = document.getElementById('gifCanvas');
 const gctx = gifCanvas.getContext('2d');
 const sheetImg = document.getElementById('sheet');
-const GF = {cols:6, rows:6, size:200, count:36, fps:14};
+const GF = {cols:8, rows:5, size:320, count:40, fps:14};
 let gfIndex = 0, gfLast = 0;
 function drawGifFrame(now){
   requestAnimationFrame(drawGifFrame);
@@ -381,7 +400,7 @@ buildOrbitDots();
 buildInkFragments();
 requestAnimationFrame(flightTick);
 
-const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck_sheet.png','glow.png'];
+const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck_sheet_v8.webp','glow.png'];
 
 async function diagnose(){
   const list = document.getElementById('diagList');
