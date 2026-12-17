@@ -38,6 +38,11 @@
   #diag .btns{display:flex;gap:10px;margin-top:14px}
   #diag button{flex:1;background:#b0392d;color:#fff;border:0;border-radius:20px;padding:9px 0;font-size:13px;letter-spacing:1px;cursor:pointer}
   #diag button.ghost{background:transparent;border:1px solid rgba(255,225,180,.5);color:#ffe9c9}
+  /* 微信/QQ内置浏览器提示：AR 在这些浏览器里通常跑不起来 */
+  #browserTip{position:fixed;left:0;right:0;top:0;z-index:60;background:linear-gradient(135deg,#b0392d,#8a2d22);color:#fff;
+    padding:12px 16px 14px;font-size:13px;line-height:1.7;display:none;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+  #browserTip b{color:#ffe0a0}
+  #browserTip .step{background:rgba(255,255,255,.13);border-radius:8px;padding:8px 10px;margin-top:8px}
 </style>
 <script src="ar_assets/aframe.min.js?v=4"></script>
 <script src="ar_assets/mindar-image-aframe.prod.js?v=4"></script>
@@ -122,6 +127,12 @@
   <span class="sub">真 AR · 摄像头扫书页 → 形象浮出来</span>
 </div>
 <div id="status"></div>
+
+<div id="browserTip">
+  <b>⚠ 当前在微信/QQ内置浏览器打开</b>
+  <div>这里的摄像头 AR 通常无法运行。请点右上角 <b>···</b> → 选 <b>「在浏览器打开」</b>，用 Chrome / Edge / 系统浏览器打开本页。</div>
+  <div class="step">也可以复制网址到手机浏览器打开：<b>https://tututud123.github.io/shanhaijing-ar/?v=4</b></div>
+</div>
 
 <div id="startMask">
   <h2>开启真 AR</h2>
@@ -449,13 +460,26 @@ toggleBtn.onclick = () => {
   toggleBtn.textContent = showingVideo ? '切回：动态GIF' : '切换：动态GIF';
 };
 
-// 打开页面就安静地自检：库没起来直接弹中文诊断，不让人点进去才看到英文报错
+// 微信/QQ内置浏览器不支持本 AR，直接顶部醒目提示
+(function(){
+  const ua = navigator.userAgent.toLowerCase();
+  const inWeixin = ua.indexOf('micromessenger')>=0 || ua.indexOf(' qq/')>=0 || ua.indexOf('mqqbrowser')>=0;
+  if(inWeixin){ document.getElementById('browserTip').style.display='block'; }
+})();
+
+// 打开页面就安静自检：给足加载时间（手机较慢），系统一旦注册就不打扰
 let _checkTries = 0;
 const _checkTimer = setInterval(() => {
   _checkTries++;
-  const ok = !!window.AFRAME && !!(scene.systems && scene.systems['mindar-image-system']);
-  if (ok){ clearInterval(_checkTimer); return; }
-  if (_checkTries >= 10){ clearInterval(_checkTimer); diagnose(); }
+  const ok = !!(scene && scene.systems && scene.systems['mindar-image-system']);
+  if (ok){
+    clearInterval(_checkTimer);
+    // 系统已就绪：若之前误弹了诊断面板，自动收起
+    if(diagEl.style.display==='block'){ diagEl.style.display='none'; showStatus('AR 已就绪，点开启摄像头'); }
+    return;
+  }
+  // 最多等 20 秒（40 次）再判定失败，避免手机加载慢误报
+  if (_checkTries >= 40){ clearInterval(_checkTimer); diagnose(); }
 }, 500);
 </script>
 </body>
