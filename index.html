@@ -51,7 +51,8 @@
     <a-assets>
       <img id="pic" src="ar_assets/duck.png" crossorigin="anonymous">
       <img id="glow" src="ar_assets/glow.png" crossorigin="anonymous">
-      <video id="vid" src="ar_assets/duck.mp4" preload="auto" playsinline muted loop crossorigin="anonymous"></video>
+      <!-- 新动态主角：可灵生成的神化鸳鸯，逐帧抠成透明底，随书页浮出并破屏飞出 -->
+      <video id="vid" src="ar_assets/duck_alpha.webm" preload="auto" playsinline muted loop crossorigin="anonymous"></video>
     </a-assets>
     <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false; rayOrigin: mouse"></a-camera>
     <a-entity id="target" mindar-image-target="targetIndex: 0">
@@ -104,10 +105,11 @@
         <a-image id="chestGlow" src="#glow" position="0 -0.05 0.01" width="0.5" height="0.5"
           material="shader: flat; transparent: true; opacity: 0; depthWrite: false" visible="false">
         </a-image>
-        <a-image id="floatpic" src="#pic" scale="1 1 1"
+        <a-image id="floatpic" src="#pic" scale="1 1 1" visible="false"
           material="transparent: true; alphaTest: 0.02; side: double; opacity: 1">
         </a-image>
-        <a-video id="floatvid" src="#vid" width="1" height="1" visible="false"
+        <!-- 动态主角默认显示 -->
+        <a-video id="floatvid" src="#vid" width="1" height="1" visible="true"
           material="transparent: true; side: double; opacity: 1">
         </a-video>
       </a-entity>
@@ -153,7 +155,7 @@ const diagEl = document.getElementById('diag');
 const duckGroup = document.getElementById('duckGroup');
 const chestGlow = document.getElementById('chestGlow');
 const burstRing = document.getElementById('burstRing');
-let showingVideo = false;
+let showingVideo = true; // 默认使用可灵动态视频主角
 let flightStart = 0;      // 本轮飞出动画起始时间
 let flightRunning = false; // 是否正在演出飞行序列
 let flightPaused = false;  // 目标丢失时暂停
@@ -304,7 +306,7 @@ function flightTick(now){
   else {
     const u = clamp01((T-FLIGHT.wave[0])/(FLIGHT.wave[1]-FLIGHT.wave[0]));
     burstRing.setAttribute('visible', true);
-    const rs = 0.4 + 2.8*easeOutCubic(u);    // 光波扩散（面向镜头，限制尺寸不穿帮）
+    const rs = 0.4 + 1.9*easeOutCubic(u);    // 光波扩散（面向镜头，限制尺寸不贴边）
     burstRing.setAttribute('scale', rs.toFixed(2)+' '+rs.toFixed(2)+' '+rs.toFixed(2));
     burstRing.setAttribute('material','shader: flat; color: #ffe6a8; opacity: '+(0.9*(1-u)).toFixed(3)+'; transparent: true; side: double; depthWrite: false');
     s=0.05; py=0.18; pz=0.16; px=0; opacity=0;
@@ -348,7 +350,7 @@ buildOrbitDots();
 buildInkFragments();
 requestAnimationFrame(flightTick);
 
-const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck.mp4','glow.png'];
+const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck_alpha.webm','glow.png'];
 
 async function diagnose(){
   const list = document.getElementById('diagList');
@@ -447,12 +449,14 @@ toggleBtn.onclick = () => {
   if(showingVideo){
     vidEl.currentTime = 0;
     vidEl.play().catch(()=>{});
-    toggleBtn.textContent = '切回：静态图';
+    toggleBtn.textContent = '切回：动态视频';
   }else{
     vidEl.pause();
     toggleBtn.textContent = '切换：动态视频';
   }
 };
+// 页面加载即启动视频播放（默认动态主角）
+vidEl.play().catch(()=>{});
 
 // 打开页面就安静地自检：库没起来直接弹中文诊断，不让人点进去才看到英文报错
 let _checkTries = 0;
