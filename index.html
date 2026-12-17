@@ -92,17 +92,23 @@
       <a-entity id="orbitDots" position="0 0 0.16"
         animation="property: rotation; from: 0 0 0; to: 0 -360 0; dur: 8000; loop: true; easing: linear">
       </a-entity>
-      <!-- 鸳鸯主体：父级持续浮动 + 轻微 3D 摆动；子级负责入场弹性放大 -->
-      <a-entity id="duckGroup" position="0 0.18 0.16"
-        animation="property: position; from: 0 0.18 0.16; to: 0 0.30 0.16; dir: alternate; dur: 2400; loop: true; easing: easeInOutSine"
-        animation__sway="property: rotation; from: -4 0 -2.5; to: 4 0 2.5; dir: alternate; dur: 4000; loop: true; easing: easeInOutSine">
-        <a-image id="floatpic" src="#pic" scale="0.78 0.78 0.78"
-          material="transparent: true; alphaTest: 0.02; side: double"
-          animation="property: scale; from: 0.02 0.02 0.02; to: 0.78 0.78 0.78; dur: 1100; easing: easeOutElastic; fill: forwards">
+      <!-- 起飞瞬间的圆形金色光波：面向镜头从中心扩散 -->
+      <a-ring id="burstRing" position="0 0.30 0.32" rotation="0 0 0" radius-inner="0.28" radius-outer="0.31"
+        material="shader: flat; color: #ffe6a8; opacity: 0; transparent: true; side: double; depthWrite: false" visible="false">
+      </a-ring>
+      <!-- 金墨文字碎片：脚本生成，从纸面升起 -->
+      <a-entity id="inkFragments"></a-entity>
+      <!-- 鸳鸯主体：由脚本按时间轴精确驱动「凝聚→点亮→螺旋破屏冲出→光波→循环」 -->
+      <a-entity id="duckGroup" position="0 0.18 0.16" scale="0.05 0.05 0.05">
+        <!-- 胸前金光：先亮起再向全身扩散 -->
+        <a-image id="chestGlow" src="#glow" position="0 -0.05 0.01" width="0.5" height="0.5"
+          material="shader: flat; transparent: true; opacity: 0; depthWrite: false" visible="false">
         </a-image>
-        <a-video id="floatvid" src="#vid" width="0.78" height="0.78" visible="false"
-          material="transparent: true; side: double"
-          animation="property: scale; from: 0.02 0.02 0.02; to: 1 1 1; dur: 1100; easing: easeOutElastic; fill: forwards">
+        <a-image id="floatpic" src="#pic" scale="1 1 1"
+          material="transparent: true; alphaTest: 0.02; side: double; opacity: 1">
+        </a-image>
+        <a-video id="floatvid" src="#vid" width="1" height="1" visible="false"
+          material="transparent: true; side: double; opacity: 1">
         </a-video>
       </a-entity>
     </a-entity>
@@ -144,7 +150,13 @@ const vidEl = document.getElementById('vid');
 const statusEl = document.getElementById('status');
 const toggleBtn = document.getElementById('toggleBtn');
 const diagEl = document.getElementById('diag');
+const duckGroup = document.getElementById('duckGroup');
+const chestGlow = document.getElementById('chestGlow');
+const burstRing = document.getElementById('burstRing');
 let showingVideo = false;
+let flightStart = 0;      // 本轮飞出动画起始时间
+let flightRunning = false; // 是否正在演出飞行序列
+let flightPaused = false;  // 目标丢失时暂停
 
 function showStatus(t){ statusEl.style.display='block'; statusEl.textContent=t; }
 
@@ -211,23 +223,130 @@ function buildOrbitDots(){
   }
 }
 
-// 识别成功时重播入场弹性放大（移除再重新挂上，强制从头播放）
-function playEntrance(){
-  [[pic,'0.78 0.78 0.78'],[vid,'1 1 1']].forEach(function(item){
-    const el = item[0], toScale = item[1];
-    if(!el || !el.setAttribute) return;
-    el.removeAttribute('animation');
-    requestAnimationFrame(function(){
-      requestAnimationFrame(function(){
-        el.setAttribute('animation', 'property: scale; from: 0.02 0.02 0.02; to: ' + toScale + '; dur: 1100; easing: easeOutElastic; fill: forwards');
-      });
-    });
-  });
+// 金墨文字碎片：从纸面升起的金色小片，象征文字觉醒
+function buildInkFragments(){
+  const g = document.getElementById('inkFragments');
+  if(!g) return;
+  g.innerHTML = '';
+  const N = 18;
+  for(let i=0;i<N;i++){
+    const f = document.createElement('a-plane');
+    const x = (Math.random()-0.5)*0.5;
+    const z = 0.06 + Math.random()*0.12;
+    const w = 0.008 + Math.random()*0.016;
+    const h = 0.004 + Math.random()*0.010;
+    f.setAttribute('position', x.toFixed(3)+' 0.01 '+z.toFixed(3));
+    f.setAttribute('width', w.toFixed(3));
+    f.setAttribute('height', h.toFixed(3));
+    f.setAttribute('rotation', '0 0 '+(Math.random()*180).toFixed(0));
+    f.setAttribute('material', 'shader: flat; color: '+(i%3===0?'#fff0c0':'#ffcf72')+'; opacity: 0; transparent: true; side: double; depthWrite: false');
+    f.dataset.bx = x; f.dataset.bz = z;
+    f.dataset.dur = (1400+Math.random()*1800);
+    f.dataset.delay = (Math.random()*900);
+    g.appendChild(f);
+  }
+}
+
+// 缓动函数
+function easeOutBack(t){ const c1=1.70158,c3=c1+1; return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2); }
+function easeInOut(t){ return t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; }
+function easeOutCubic(t){ return 1-Math.pow(1-t,3); }
+function clamp01(v){ return Math.max(0,Math.min(1,v)); }
+
+// 飞行时间轴（毫秒）：凝聚→胸前点亮→螺旋破屏冲出→光波爆发→循环
+const FLIGHT = {
+  gather:  [0, 1100],    // 凝聚：从纸面弹起成形
+  light:   [1100, 1900], // 点亮：胸前金光先亮，扩散全身
+  burst:   [1900, 4800], // 螺旋冲出：向前上方破屏飞出
+  wave:    [4800, 5600], // 光波扩散
+  loop:    6900          // 一轮结束，重置循环
+};
+
+// 每帧驱动飞行序列
+function flightTick(now){
+  requestAnimationFrame(flightTick);
+  if(!flightRunning || flightPaused) return;
+  const t = now - flightStart;
+  if(t > FLIGHT.loop){ flightStart = now; } // 循环
+  const T = t > FLIGHT.loop ? 0 : t;
+
+  // ---- 阶段1 凝聚 (0~1.1s) ----
+  let s=0.05, py=0.18, pz=0.16, px=0, rotY=0, rotZ=0, opacity=1;
+  if(T < FLIGHT.gather[1]){
+    const u = clamp01(T/FLIGHT.gather[1]);
+    s = 0.05 + 0.73*easeOutBack(u);       // 弹起到 0.78
+    py = 0.10 + 0.08*easeOutCubic(u);
+    opacity = clamp01(u*1.6);
+  }
+  // ---- 阶段2 点亮 (1.1~1.9s) 保持悬停，胸口金光亮起 ----
+  else if(T < FLIGHT.light[1]){
+    s=0.78; py=0.18;
+    const u = clamp01((T-FLIGHT.light[0])/(FLIGHT.light[1]-FLIGHT.light[0]));
+    chestGlow.setAttribute('visible', true);
+    chestGlow.setAttribute('material','shader: flat; transparent: true; opacity: '+(0.9*easeInOut(u)).toFixed(3)+'; depthWrite: false');
+    const gs = 0.5 + 1.3*u;
+    chestGlow.setAttribute('width', gs.toFixed(3));
+    chestGlow.setAttribute('height', gs.toFixed(3));
+  }
+  // ---- 阶段3 螺旋破屏冲出 (1.9~4.8s) ----
+  else if(T < FLIGHT.burst[1]){
+    const u = clamp01((T-FLIGHT.burst[0])/(FLIGHT.burst[1]-FLIGHT.burst[0]));
+    chestGlow.setAttribute('visible', false);
+    s = 0.78 + 2.6*easeInOut(u);            // 放大到 3.38 → 强烈近大远小，冲出屏幕
+    px = 0.30*Math.sin(u*Math.PI*1.8);       // 螺旋左右摆
+    py = 0.18 + 0.95*easeInOut(u);           // 向上冲出画面
+    pz = 0.16 + 1.05*easeInOut(u);           // 向镜头冲（强纵深）
+    rotY = -32*u;
+    rotZ = 16*Math.sin(u*Math.PI*1.8);
+    opacity = u>0.82 ? clamp01((1-u)/0.18) : 1; // 末段淡出
+  }
+  // ---- 阶段4 光波 + 重置 (4.8s~) ----
+  else {
+    const u = clamp01((T-FLIGHT.wave[0])/(FLIGHT.wave[1]-FLIGHT.wave[0]));
+    burstRing.setAttribute('visible', true);
+    const rs = 0.4 + 2.8*easeOutCubic(u);    // 光波扩散（面向镜头，限制尺寸不穿帮）
+    burstRing.setAttribute('scale', rs.toFixed(2)+' '+rs.toFixed(2)+' '+rs.toFixed(2));
+    burstRing.setAttribute('material','shader: flat; color: #ffe6a8; opacity: '+(0.9*(1-u)).toFixed(3)+'; transparent: true; side: double; depthWrite: false');
+    s=0.05; py=0.18; pz=0.16; px=0; opacity=0;
+    if(u>=1){ burstRing.setAttribute('visible', false); }
+  }
+
+  duckGroup.setAttribute('scale', s.toFixed(3)+' '+s.toFixed(3)+' '+s.toFixed(3));
+  duckGroup.setAttribute('position', px.toFixed(3)+' '+py.toFixed(3)+' '+pz.toFixed(3));
+  duckGroup.setAttribute('rotation', '0 '+rotY.toFixed(1)+' '+rotZ.toFixed(1));
+  pic.setAttribute('material','transparent: true; alphaTest: 0.02; side: double; opacity: '+opacity.toFixed(3));
+  vid.setAttribute('material','transparent: true; side: double; opacity: '+opacity.toFixed(3));
+
+  // 金墨碎片：起飞阶段从纸面升起
+  const frags = document.getElementById('inkFragments');
+  if(frags && T>=FLIGHT.burst[0]-300 && T<FLIGHT.burst[1]+600){
+    const localT = T-(FLIGHT.burst[0]-300);
+    for(const f of frags.children){
+      const d=parseFloat(f.dataset.dur), delay=parseFloat(f.dataset.delay);
+      const u=clamp01((localT-delay)/d);
+      const bx=parseFloat(f.dataset.bx), bz=parseFloat(f.dataset.bz);
+      f.setAttribute('position', bx.toFixed(3)+' '+(0.01+0.5*easeOutCubic(u)).toFixed(3)+' '+bz.toFixed(3));
+      f.setAttribute('material','shader: flat; color: '+(f.dataset.bx>0?'#fff0c0':'#ffcf72')+'; opacity: '+(0.85*Math.sin(u*Math.PI)).toFixed(3)+'; transparent: true; side: double; depthWrite: false');
+    }
+  } else if(frags){
+    for(const f of frags.children){ f.setAttribute('material','shader: flat; color: #ffcf72; opacity: 0; transparent: true; side: double; depthWrite: false'); }
+  }
+}
+
+// 启动/重置飞行序列
+function startFlight(){
+  flightStart = performance.now();
+  flightRunning = true;
+  flightPaused = false;
+  chestGlow.setAttribute('visible', false);
+  burstRing.setAttribute('visible', false);
 }
 
 buildParticles();
 buildRunes();
 buildOrbitDots();
+buildInkFragments();
+requestAnimationFrame(flightTick);
 
 const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck.mp4','glow.png'];
 
@@ -311,12 +430,14 @@ document.getElementById('startBtn').onclick = async () => {
 };
 
 targetEl.addEventListener('targetFound', () => {
-  showStatus('已认出书页 ✓');
+  showStatus('已认出书页 · 灵禽破屏而出');
   toggleBtn.style.display='inline-block';
-  playEntrance();
+  if(!flightRunning){ startFlight(); }
+  flightPaused = false;
 });
 targetEl.addEventListener('targetLost', () => {
   showStatus('跟丢了，把整页放进画面里');
+  flightPaused = true;
 });
 
 toggleBtn.onclick = () => {
@@ -331,7 +452,6 @@ toggleBtn.onclick = () => {
     vidEl.pause();
     toggleBtn.textContent = '切换：动态视频';
   }
-  playEntrance();
 };
 
 // 打开页面就安静地自检：库没起来直接弹中文诊断，不让人点进去才看到英文报错
