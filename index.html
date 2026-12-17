@@ -73,8 +73,25 @@
         material="shader: flat; transparent: true; opacity: 0.85; depthWrite: false"
         animation="property: material.opacity; from: 0.6; to: 1; dir: alternate; dur: 2200; loop: true; easing: easeInOutSine">
       </a-image>
+      <!-- 召唤阵符文刻度：圆周上一圈金色小刻痕，整体缓慢旋转（脚本生成刻度） -->
+      <a-entity id="runeGroup" position="0 0 0.16"
+        animation="property: rotation; from: 0 0 0; to: 0 360 0; dur: 22000; loop: true; easing: linear">
+      </a-entity>
       <!-- 上升的金色光点（由脚本动态生成，挂在 fxGroup 下） -->
       <a-entity id="fxGroup"></a-entity>
+      <!-- 环绕鸳鸯的两道倾斜光带：一正一反缓慢转动，像被光环托着 -->
+      <a-torus id="orbitA" position="0 0.21 0.16" rotation="28 0 12" radius="0.33" radius-tubular="0.0035"
+        material="shader: flat; color: #ffd98a; opacity: 0.5; transparent: true; depthWrite: false"
+        animation="property: rotation; from: 28 0 12; to: 28 360 12; dur: 13000; loop: true; easing: linear">
+      </a-torus>
+      <a-torus id="orbitB" position="0 0.21 0.16" rotation="-24 0 -9" radius="0.29" radius-tubular="0.0028"
+        material="shader: flat; color: #fff2c8; opacity: 0.42; transparent: true; depthWrite: false"
+        animation="property: rotation; from: -24 0 -9; to: -24 -360 -9; dur: 9500; loop: true; easing: linear">
+      </a-torus>
+      <!-- 绕鸳鸯飞行的小光点（脚本生成，挂在 orbitDots 下整体旋转） -->
+      <a-entity id="orbitDots" position="0 0 0.16"
+        animation="property: rotation; from: 0 0 0; to: 0 -360 0; dur: 8000; loop: true; easing: linear">
+      </a-entity>
       <!-- 鸳鸯主体：父级持续浮动 + 轻微 3D 摆动；子级负责入场弹性放大 -->
       <a-entity id="duckGroup" position="0 0.18 0.16"
         animation="property: position; from: 0 0.18 0.16; to: 0 0.30 0.16; dir: alternate; dur: 2400; loop: true; easing: easeInOutSine"
@@ -154,6 +171,46 @@ function buildParticles(){
   }
 }
 
+// 召唤阵符文刻度：圆周上一圈金色小刻痕，挂在旋转的 runeGroup 下
+function buildRunes(){
+  const g = document.getElementById('runeGroup');
+  if(!g) return;
+  g.innerHTML = '';
+  const N = 20, R = 0.235;
+  for(let i=0;i<N;i++){
+    const a = i/N*Math.PI*2;
+    const x = Math.cos(a)*R, z = Math.sin(a)*R;
+    const tick = document.createElement('a-box');
+    tick.setAttribute('position', x.toFixed(3) + ' 0.02 ' + z.toFixed(3));
+    tick.setAttribute('width', '0.005');
+    tick.setAttribute('height', '0.0015');
+    tick.setAttribute('depth', i % 5 === 0 ? '0.03' : '0.016');
+    tick.setAttribute('rotation', '0 ' + (-a*180/Math.PI).toFixed(1) + ' 0');
+    tick.setAttribute('material', 'shader: flat; color: ' + (i%5===0?'#fff3cf':'#ffd98a') + '; opacity: ' + (i%5===0?'0.9':'0.6') + '; transparent: true; depthWrite: false');
+    g.appendChild(tick);
+  }
+}
+
+// 绕鸳鸯飞行的小光点：分布在不同角度与高度，挂在整体旋转的 orbitDots 下
+function buildOrbitDots(){
+  const g = document.getElementById('orbitDots');
+  if(!g) return;
+  g.innerHTML = '';
+  const colors = ['#fff6d8','#ffcf6e','#ffe6a8'];
+  const N = 5, R = 0.31;
+  for(let i=0;i<N;i++){
+    const a = i/N*Math.PI*2;
+    const x = Math.cos(a)*R, z = Math.sin(a)*R;
+    const y = 0.13 + (i%2)*0.14;
+    const dot = document.createElement('a-sphere');
+    dot.setAttribute('position', x.toFixed(3)+' '+y.toFixed(3)+' '+z.toFixed(3));
+    dot.setAttribute('radius', (0.008+(i%3)*0.002).toFixed(3));
+    dot.setAttribute('material', 'shader: flat; color: '+colors[i%3]+'; opacity: 0.9; transparent: true; depthWrite: false');
+    dot.setAttribute('animation__twinkle', 'property: material.opacity; from: 0.35; to: 1; dir: alternate; dur: '+(900+i*180)+'; loop: true; easing: easeInOutSine');
+    g.appendChild(dot);
+  }
+}
+
 // 识别成功时重播入场弹性放大（移除再重新挂上，强制从头播放）
 function playEntrance(){
   [[pic,'0.62 0.62 0.62'],[vid,'1 1 1']].forEach(function(item){
@@ -169,6 +226,8 @@ function playEntrance(){
 }
 
 buildParticles();
+buildRunes();
+buildOrbitDots();
 
 const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck.mp4','glow.png'];
 
