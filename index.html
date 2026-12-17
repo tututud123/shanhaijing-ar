@@ -39,8 +39,8 @@
   #diag button{flex:1;background:#b0392d;color:#fff;border:0;border-radius:20px;padding:9px 0;font-size:13px;letter-spacing:1px;cursor:pointer}
   #diag button.ghost{background:transparent;border:1px solid rgba(255,225,180,.5);color:#ffe9c9}
 </style>
-<script src="ar_assets/aframe.min.js?v=3"></script>
-<script src="ar_assets/mindar-image-aframe.prod.js?v=3"></script>
+<script src="ar_assets/aframe.min.js?v=4"></script>
+<script src="ar_assets/mindar-image-aframe.prod.js?v=4"></script>
 </head>
 <body>
 <div id="camwrap">
@@ -52,7 +52,7 @@
       <img id="pic" src="ar_assets/duck.png" crossorigin="anonymous">
       <img id="glow" src="ar_assets/glow.png" crossorigin="anonymous">
       <!-- 新动态主角：可灵生成的神化鸳鸯，逐帧抠成透明底，随书页浮出并破屏飞出 -->
-      <video id="vid" src="ar_assets/duck_alpha.webm" preload="auto" playsinline muted loop crossorigin="anonymous"></video>
+      <video id="vid" src="ar_assets/duck_v2.webm?v=2" preload="auto" playsinline muted loop crossorigin="anonymous"></video>
     </a-assets>
     <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false; rayOrigin: mouse"></a-camera>
     <a-entity id="target" mindar-image-target="targetIndex: 0">
@@ -350,7 +350,7 @@ buildOrbitDots();
 buildInkFragments();
 requestAnimationFrame(flightTick);
 
-const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck_alpha.webm','glow.png'];
+const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck_v2.webm','glow.png'];
 
 async function diagnose(){
   const list = document.getElementById('diagList');
