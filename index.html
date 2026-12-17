@@ -51,8 +51,8 @@
     <a-assets>
       <img id="pic" src="ar_assets/duck.png" crossorigin="anonymous">
       <img id="glow" src="ar_assets/glow.png" crossorigin="anonymous">
-      <!-- 新动态主角：可灵生成的神化鸳鸯，逐帧抠成透明底，随书页浮出并破屏飞出 -->
-      <video id="vid" src="ar_assets/duck_v2.webm?v=2" preload="auto" playsinline muted loop crossorigin="anonymous"></video>
+      <!-- 新动态主角：可灵神化鸳鸯透明GIF（全浏览器兼容，避免手机黑块） -->
+      <img id="vid" src="ar_assets/duck_v2.gif" crossorigin="anonymous">
     </a-assets>
     <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false; rayOrigin: mouse"></a-camera>
     <a-entity id="target" mindar-image-target="targetIndex: 0">
@@ -108,10 +108,10 @@
         <a-image id="floatpic" src="#pic" scale="1 1 1" visible="false"
           material="transparent: true; alphaTest: 0.02; side: double; opacity: 1">
         </a-image>
-        <!-- 动态主角默认显示 -->
-        <a-video id="floatvid" src="#vid" width="1" height="1" visible="true"
-          material="transparent: true; side: double; opacity: 1">
-        </a-video>
+        <!-- 动态主角（透明GIF）默认显示，a-image 播放 GIF 全浏览器兼容 -->
+        <a-image id="floatvid" src="#vid" width="1" height="1" visible="true"
+          material="transparent: true; alphaTest: 0.05; side: double; opacity: 1">
+        </a-image>
       </a-entity>
     </a-entity>
   </a-scene>
@@ -350,7 +350,7 @@ buildOrbitDots();
 buildInkFragments();
 requestAnimationFrame(flightTick);
 
-const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck_v2.webm','glow.png'];
+const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck_v2.gif','glow.png'];
 
 async function diagnose(){
   const list = document.getElementById('diagList');
@@ -446,17 +446,8 @@ toggleBtn.onclick = () => {
   showingVideo = !showingVideo;
   pic.setAttribute('visible', !showingVideo);
   vid.setAttribute('visible', showingVideo);
-  if(showingVideo){
-    vidEl.currentTime = 0;
-    vidEl.play().catch(()=>{});
-    toggleBtn.textContent = '切回：动态视频';
-  }else{
-    vidEl.pause();
-    toggleBtn.textContent = '切换：动态视频';
-  }
+  toggleBtn.textContent = showingVideo ? '切回：动态GIF' : '切换：动态GIF';
 };
-// 页面加载即启动视频播放（默认动态主角）
-vidEl.play().catch(()=>{});
 
 // 打开页面就安静地自检：库没起来直接弹中文诊断，不让人点进去才看到英文报错
 let _checkTries = 0;
