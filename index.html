@@ -44,8 +44,8 @@
   #browserTip b{color:#ffe0a0}
   #browserTip .step{background:rgba(255,255,255,.13);border-radius:8px;padding:8px 10px;margin-top:8px}
 </style>
-<script src="ar_assets/aframe.min.js?v=4"></script>
-<script src="ar_assets/mindar-image-aframe.prod.js?v=4"></script>
+<script src="ar_assets/aframe.min.js?v=6"></script>
+<script src="ar_assets/mindar-image-aframe.prod.js?v=6"></script>
 </head>
 <body>
 <div id="camwrap">
@@ -57,7 +57,7 @@
       <img id="pic" src="ar_assets/duck.png" crossorigin="anonymous">
       <img id="glow" src="ar_assets/glow.png" crossorigin="anonymous">
       <!-- 新动态主角：可灵神化鸳鸯透明GIF（全浏览器兼容，避免手机黑块） -->
-      <img id="vid" src="ar_assets/duck_v2.gif" crossorigin="anonymous">
+      <img id="vid" src="ar_assets/duck_v3.gif?v=6" crossorigin="anonymous">
     </a-assets>
     <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false; rayOrigin: mouse"></a-camera>
     <a-entity id="target" mindar-image-target="targetIndex: 0">
@@ -131,7 +131,7 @@
 <div id="browserTip">
   <b>⚠ 当前在微信/QQ内置浏览器打开</b>
   <div>这里的摄像头 AR 通常无法运行。请点右上角 <b>···</b> → 选 <b>「在浏览器打开」</b>，用 Chrome / Edge / 系统浏览器打开本页。</div>
-  <div class="step">也可以复制网址到手机浏览器打开：<b>https://tututud123.github.io/shanhaijing-ar/?v=4</b></div>
+  <div class="step">也可以复制网址到手机浏览器打开：<b>https://tututud123.github.io/shanhaijing-ar/?v=6</b></div>
 </div>
 
 <div id="startMask">
@@ -361,7 +361,7 @@ buildOrbitDots();
 buildInkFragments();
 requestAnimationFrame(flightTick);
 
-const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck_v2.gif','glow.png'];
+const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck_v3.gif','glow.png'];
 
 async function diagnose(){
   const list = document.getElementById('diagList');
