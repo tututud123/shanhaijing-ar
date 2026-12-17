@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>见字如面 · 真 AR（扫书页浮出）</title>
+<title>山海灵现 · 真 AR（扫书页浮出）</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
   #camwrap{position:fixed;inset:0}
@@ -62,8 +62,8 @@
   };
 })();
 </script>
-<script src="ar_assets/aframe.min.js?v=8"></script>
-<script src="ar_assets/mindar-image-aframe.prod.js?v=8"></script>
+<script src="ar_assets/aframe.min.js?v=9"></script>
+<script src="ar_assets/mindar-image-aframe.prod.js?v=9"></script>
 </head>
 <body>
 <div id="camwrap">
@@ -73,11 +73,11 @@
     vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: false">
     <a-assets>
-      <img id="pic" src="ar_assets/duck.png" crossorigin="anonymous">
+      <img id="pic" src="ar_assets/beast.png" crossorigin="anonymous">
       <img id="glow" src="ar_assets/glow.png" crossorigin="anonymous">
       <!-- 鸳鸯36帧精灵图：AR引擎不播放GIF，改为逐帧绘制到canvas -->
-      <img id="sheet" src="ar_assets/duck_sheet_v8.webp?v=8" crossorigin="anonymous">
-      <canvas id="gifCanvas" width="320" height="320"></canvas>
+      <img id="sheet" src="ar_assets/beast_sheet.webp?v=9" crossorigin="anonymous">
+      <canvas id="gifCanvas" width="360" height="360"></canvas>
     </a-assets>
     <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false; rayOrigin: mouse"></a-camera>
     <a-entity id="target" mindar-image-target="targetIndex: 0">
@@ -143,15 +143,15 @@
 </div>
 
 <div class="topbar">
-  <h1>见字如面</h1>
-  <span class="sub">真 AR · 摄像头扫书页 → 形象浮出来</span>
+  <h1>山海灵现</h1>
+  <span class="sub">真 AR · 扫豪彘书页 → 神兽浮出来</span>
 </div>
 <div id="status"></div>
 
 <div id="browserTip">
   <b>⚠ 当前在微信/QQ内置浏览器打开</b>
   <div>这里的摄像头 AR 通常无法运行。请点右上角 <b>···</b> → 选 <b>「在浏览器打开」</b>，用 Chrome / Edge / 系统浏览器打开本页。</div>
-  <div class="step">也可以复制网址到手机浏览器打开：<b>https://tututud123.github.io/shanhaijing-ar/?v=8</b></div>
+  <div class="step">也可以复制网址到手机浏览器打开：<b>https://tututud123.github.io/shanhaijing-ar/?v=9</b></div>
 </div>
 
 <div id="startMask">
@@ -183,7 +183,7 @@ const vid = document.getElementById('floatvid');
 const gifCanvas = document.getElementById('gifCanvas');
 const gctx = gifCanvas.getContext('2d');
 const sheetImg = document.getElementById('sheet');
-const GF = {cols:8, rows:5, size:320, count:40, fps:14};
+const GF = {cols:8, rows:5, size:360, count:40, fps:14};
 let gfIndex = 0, gfLast = 0;
 function drawGifFrame(now){
   requestAnimationFrame(drawGifFrame);
@@ -400,7 +400,7 @@ buildOrbitDots();
 buildInkFragments();
 requestAnimationFrame(flightTick);
 
-const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck_sheet_v8.webp','glow.png'];
+const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','beast.png','beast_sheet.webp','glow.png'];
 
 async function diagnose(){
   const list = document.getElementById('diagList');
@@ -500,7 +500,7 @@ document.getElementById('startBtn').onclick = async () => {
 };
 
 targetEl.addEventListener('targetFound', () => {
-  showStatus('已认出书页 · 灵禽破屏而出');
+  showStatus('已认出书页 · 神兽破屏而出');
   toggleBtn.style.display='inline-block';
   if(!flightRunning){ startFlight(); }
   flightPaused = false;
@@ -514,7 +514,7 @@ toggleBtn.onclick = () => {
   showingVideo = !showingVideo;
   pic.setAttribute('visible', !showingVideo);
   vid.setAttribute('visible', showingVideo);
-  toggleBtn.textContent = showingVideo ? '切回：灵动鸳鸯' : '切换：灵动鸳鸯';
+  toggleBtn.textContent = showingVideo ? '切回：豪彘神兽' : '切换：豪猪神兽';
 };
 
 // 微信/QQ内置浏览器不支持本 AR，直接顶部醒目提示
