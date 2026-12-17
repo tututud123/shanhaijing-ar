@@ -50,21 +50,44 @@
     device-orientation-permission-ui="enabled: false">
     <a-assets>
       <img id="pic" src="ar_assets/duck.png" crossorigin="anonymous">
+      <img id="glow" src="ar_assets/glow.png" crossorigin="anonymous">
       <video id="vid" src="ar_assets/duck.mp4" preload="auto" playsinline muted loop crossorigin="anonymous"></video>
     </a-assets>
     <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false; rayOrigin: mouse"></a-camera>
     <a-entity id="target" mindar-image-target="targetIndex: 0">
-      <!-- 柔边浮出图：轻微上下浮动 + 微微摆动，像“立”在书页上 -->
-      <a-image id="floatpic" src="#pic"
-        position="0 0.05 0.15" scale="0.36 0.36 0.36"
-        material="transparent: true; alphaTest: 0.02; side: double"
-        animation="property: position; to: 0 0.12 0.21; dir: alternate; dur: 2400; loop: true; easing: easeInOutSine"
-        animation__sway="property: rotation; to: 0 0 2.2; dir: alternate; dur: 3600; loop: true; easing: easeInOutSine">
+      <!-- 书页上的召唤光环：两层金色环平放，反向旋转 + 呼吸缩放 -->
+      <a-ring id="haloOuter" position="0 0.012 0.16" rotation="-90 0 0"
+        radius-inner="0.27" radius-outer="0.278"
+        material="shader: flat; color: #ffe0a0; opacity: 0.7; transparent: true; side: double; depthWrite: false"
+        animation="property: rotation; from: -90 0 0; to: -90 0 360; dur: 15000; loop: true; easing: linear"
+        animation__pulse="property: scale; from: 0.92 0.92 0.92; to: 1.06 1.06 1.06; dir: alternate; dur: 2400; loop: true; easing: easeInOutSine">
+      </a-ring>
+      <a-ring id="haloInner" position="0 0.016 0.16" rotation="-90 0 0"
+        radius-inner="0.18" radius-outer="0.194"
+        material="shader: flat; color: #fff2c8; opacity: 0.85; transparent: true; side: double; depthWrite: false"
+        animation="property: rotation; from: -90 0 0; to: -90 0 -360; dur: 10000; loop: true; easing: linear"
+        animation__pulse="property: scale; from: 1.05 1.05 1.05; to: 0.95 0.95 0.95; dir: alternate; dur: 1900; loop: true; easing: easeInOutSine">
+      </a-ring>
+      <!-- 鸳鸯背后的柔光晕：径向渐变贴图，呼吸明灭 -->
+      <a-image id="backGlow" src="#glow" position="0 0.18 0.12" width="0.78" height="0.78"
+        material="shader: flat; transparent: true; opacity: 0.85; depthWrite: false"
+        animation="property: material.opacity; from: 0.6; to: 1; dir: alternate; dur: 2200; loop: true; easing: easeInOutSine">
       </a-image>
-      <!-- 视频：5 秒动态，点底部按钮切换 -->
-      <a-video id="floatvid" src="#vid" width="0.36" height="0.36" position="0 0.05 0.15" visible="false"
-        material="transparent: true">
-      </a-video>
+      <!-- 上升的金色光点（由脚本动态生成，挂在 fxGroup 下） -->
+      <a-entity id="fxGroup"></a-entity>
+      <!-- 鸳鸯主体：父级持续浮动 + 轻微 3D 摆动；子级负责入场弹性放大 -->
+      <a-entity id="duckGroup" position="0 0.18 0.16"
+        animation="property: position; from: 0 0.18 0.16; to: 0 0.30 0.16; dir: alternate; dur: 2400; loop: true; easing: easeInOutSine"
+        animation__sway="property: rotation; from: -4 0 -2.5; to: 4 0 2.5; dir: alternate; dur: 4000; loop: true; easing: easeInOutSine">
+        <a-image id="floatpic" src="#pic" scale="0.62 0.62 0.62"
+          material="transparent: true; alphaTest: 0.02; side: double"
+          animation="property: scale; from: 0.02 0.02 0.02; to: 0.62 0.62 0.62; dur: 1100; easing: easeOutElastic; fill: forwards">
+        </a-image>
+        <a-video id="floatvid" src="#vid" width="0.62" height="0.62" visible="false"
+          material="transparent: true; side: double"
+          animation="property: scale; from: 0.02 0.02 0.02; to: 1 1 1; dur: 1100; easing: easeOutElastic; fill: forwards">
+        </a-video>
+      </a-entity>
     </a-entity>
   </a-scene>
 </div>
@@ -108,7 +131,46 @@ let showingVideo = false;
 
 function showStatus(t){ statusEl.style.display='block'; statusEl.textContent=t; }
 
-const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck.mp4'];
+// 生成上升的金色光点：不同速度、不同位置，循环从书页升起并渐亮
+function buildParticles(){
+  const group = document.getElementById('fxGroup');
+  if(!group) return;
+  group.innerHTML = '';
+  const palette = ['#fff2cf','#ffd98a','#ffe9b0','#fff8e2'];
+  for(let i=0;i<14;i++){
+    const p = document.createElement('a-sphere');
+    const x = (Math.random()-0.5)*0.58;
+    const z = 0.10 + Math.random()*0.14;
+    const r = 0.005 + Math.random()*0.008;
+    const dur = 2400 + Math.floor(Math.random()*2200);
+    const drift = (Math.random()-0.5)*0.07;
+    const xs = x.toFixed(3), xend = (x+drift).toFixed(3), zs = z.toFixed(3);
+    p.setAttribute('position', xs + ' 0.02 ' + zs);
+    p.setAttribute('radius', r.toFixed(4));
+    p.setAttribute('material', 'shader: flat; color: ' + palette[i%palette.length] + '; opacity: 0; transparent: true; depthWrite: false');
+    p.setAttribute('animation', 'property: position; from: ' + xs + ' 0.02 ' + zs + '; to: ' + xend + ' 0.52 ' + zs + '; dur: ' + dur + '; loop: true; easing: linear');
+    p.setAttribute('animation__glow', 'property: material.opacity; from: 0; to: 0.9; dur: ' + dur + '; loop: true; easing: easeInOutSine');
+    group.appendChild(p);
+  }
+}
+
+// 识别成功时重播入场弹性放大（移除再重新挂上，强制从头播放）
+function playEntrance(){
+  [[pic,'0.62 0.62 0.62'],[vid,'1 1 1']].forEach(function(item){
+    const el = item[0], toScale = item[1];
+    if(!el || !el.setAttribute) return;
+    el.removeAttribute('animation');
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        el.setAttribute('animation', 'property: scale; from: 0.02 0.02 0.02; to: ' + toScale + '; dur: 1100; easing: easeOutElastic; fill: forwards');
+      });
+    });
+  });
+}
+
+buildParticles();
+
+const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck.mp4','glow.png'];
 
 async function diagnose(){
   const list = document.getElementById('diagList');
@@ -129,7 +191,7 @@ async function diagnose(){
   const sys = !!(scene.systems && scene.systems['mindar-image-system']);
   add(sys, 'AR 系统（mindar-image-system）' + (sys ? ' 已就绪' : ' 未注册'));
 
-  // 2) 五个素材逐个请求，看谁 404
+  // 2) 六个素材逐个请求，看谁 404
   let missing = [];
   for (const name of ASSETS){
     let ok = false, detail = '';
@@ -146,7 +208,7 @@ async function diagnose(){
   if (location.protocol === 'file:'){
     msg = '你是在双击 html 文件打开本页（file://）。本页必须通过服务地址打开：先在黑窗口里启动服务，然后浏览器输入 http://127.0.0.1:5000/ar';
   } else if (missing.includes('aframe.min.js') || missing.includes('mindar-image-aframe.prod.js') || missing.includes('target.mind')){
-    msg = 'ar_assets 文件夹里的文件没被服务找到。请确认：① gen_server.py 是含 /ar_assets 路由的新版；② ar_assets 文件夹和 ar_真实一页.html 在同一层目录，里面 5 个文件齐全；③ 重启「一键启动.bat」后可访问 ar_assets/target.mind。';
+    msg = 'ar_assets 文件夹里的文件没被服务找到。请确认：① gen_server.py 是含 /ar_assets 路由的新版；② ar_assets 文件夹和 ar_真实一页.html 在同一层目录，里面 6 个文件齐全；③ 重启「一键启动.bat」后可访问 ar_assets/target.mind。';
   } else if (!aframeOk || !mindarOk){
     msg = '文件名都能取到但库没跑起来：通常是 ar_assets 里的 js 文件复制时损坏或没复制完（应约 1.3MB 和 1.7MB）。把整个 ar_assets 文件夹重新复制一遍，刷新页面重试。';
   } else {
@@ -192,6 +254,7 @@ document.getElementById('startBtn').onclick = async () => {
 targetEl.addEventListener('targetFound', () => {
   showStatus('已认出书页 ✓');
   toggleBtn.style.display='inline-block';
+  playEntrance();
 });
 targetEl.addEventListener('targetLost', () => {
   showStatus('跟丢了，把整页放进画面里');
@@ -209,6 +272,7 @@ toggleBtn.onclick = () => {
     vidEl.pause();
     toggleBtn.textContent = '切换：动态视频';
   }
+  playEntrance();
 };
 
 // 打开页面就安静地自检：库没起来直接弹中文诊断，不让人点进去才看到英文报错
