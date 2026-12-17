@@ -96,11 +96,11 @@
       <a-entity id="duckGroup" position="0 0.18 0.16"
         animation="property: position; from: 0 0.18 0.16; to: 0 0.30 0.16; dir: alternate; dur: 2400; loop: true; easing: easeInOutSine"
         animation__sway="property: rotation; from: -4 0 -2.5; to: 4 0 2.5; dir: alternate; dur: 4000; loop: true; easing: easeInOutSine">
-        <a-image id="floatpic" src="#pic" scale="0.62 0.62 0.62"
+        <a-image id="floatpic" src="#pic" scale="0.78 0.78 0.78"
           material="transparent: true; alphaTest: 0.02; side: double"
-          animation="property: scale; from: 0.02 0.02 0.02; to: 0.62 0.62 0.62; dur: 1100; easing: easeOutElastic; fill: forwards">
+          animation="property: scale; from: 0.02 0.02 0.02; to: 0.78 0.78 0.78; dur: 1100; easing: easeOutElastic; fill: forwards">
         </a-image>
-        <a-video id="floatvid" src="#vid" width="0.62" height="0.62" visible="false"
+        <a-video id="floatvid" src="#vid" width="0.78" height="0.78" visible="false"
           material="transparent: true; side: double"
           animation="property: scale; from: 0.02 0.02 0.02; to: 1 1 1; dur: 1100; easing: easeOutElastic; fill: forwards">
         </a-video>
@@ -213,7 +213,7 @@ function buildOrbitDots(){
 
 // 识别成功时重播入场弹性放大（移除再重新挂上，强制从头播放）
 function playEntrance(){
-  [[pic,'0.62 0.62 0.62'],[vid,'1 1 1']].forEach(function(item){
+  [[pic,'0.78 0.78 0.78'],[vid,'1 1 1']].forEach(function(item){
     const el = item[0], toScale = item[1];
     if(!el || !el.setAttribute) return;
     el.removeAttribute('animation');
