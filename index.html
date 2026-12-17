@@ -420,20 +420,38 @@ document.getElementById('backBtn').onclick = () => {
   document.getElementById('startMask').style.display = 'flex';
 };
 
+// 等待 AR 系统就绪（最多等 15 秒，手机加载慢也够），返回 system 或 null
+function waitForSystem(timeoutMs){
+  return new Promise(resolve=>{
+    const start=Date.now();
+    (function poll(){
+      const sys = scene && scene.systems && scene.systems['mindar-image-system'];
+      if(sys){ resolve(sys); return; }
+      if(Date.now()-start > (timeoutMs||15000)){ resolve(null); return; }
+      setTimeout(poll, 300);
+    })();
+  });
+}
+
 document.getElementById('startBtn').onclick = async () => {
-  document.getElementById('startMask').style.display='none';
-  const sys = scene.systems && scene.systems['mindar-image-system'];
+  const btn=document.getElementById('startBtn');
+  btn.textContent='正在加载 AR…';
+  btn.disabled=true;
+  // 实时等待系统注册，而不是用页面加载那一刻的判断
+  const sys = await waitForSystem(15000);
+  btn.disabled=false;
+  btn.textContent='▶ 开启摄像头';
   if (!sys){
-    // 库没加载起来：不要直接抛英文报错，走中文自检
+    // 真的等不到：走中文自检
     await diagnose();
     return;
   }
+  document.getElementById('startMask').style.display='none';
   try{
     await sys.start();
     showStatus('把书页放平，镜头对准它…');
   }catch(e){
     showStatus('摄像头开启失败：'+e.message);
-    // 常见：摄像头被别的软件占用 / 没给权限
     if(String(e.message).toLowerCase().includes('permission') || String(e.message).toLowerCase().includes('notallowed')){
       diagEl.style.display='block';
       document.getElementById('diagList').innerHTML='';
@@ -467,20 +485,23 @@ toggleBtn.onclick = () => {
   if(inWeixin){ document.getElementById('browserTip').style.display='block'; }
 })();
 
-// 打开页面就安静自检：给足加载时间（手机较慢），系统一旦注册就不打扰
+// 不再自动弹自检面板（手机初始化慢会误报）。
+// 系统是否就绪由「开启摄像头」按钮点击时实时等待判断；这里只在就绪后安静更新提示。
 let _checkTries = 0;
 const _checkTimer = setInterval(() => {
   _checkTries++;
   const ok = !!(scene && scene.systems && scene.systems['mindar-image-system']);
   if (ok){
     clearInterval(_checkTimer);
-    // 系统已就绪：若之前误弹了诊断面板，自动收起
-    if(diagEl.style.display==='block'){ diagEl.style.display='none'; showStatus('AR 已就绪，点开启摄像头'); }
+    if(document.getElementById('startBtn')) document.getElementById('startBtn').textContent='▶ 开启摄像头';
     return;
   }
-  // 最多等 20 秒（40 次）再判定失败，避免手机加载慢误报
-  if (_checkTries >= 40){ clearInterval(_checkTimer); diagnose(); }
+  if (_checkTries >= 120){ clearInterval(_checkTimer); } // 60秒后停止轮询，不弹窗
 }, 500);
+// 记录库脚本是否加载失败（供自检用）
+window.addEventListener('error', function(e){
+  if(e.target && e.target.tagName==='SCRIPT'){ window.__libLoadError = (e.target.src||'').split('/').pop(); }
+}, true);
 </script>
 </body>
 </html>
