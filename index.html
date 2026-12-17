@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>见字如面 · 真 AR（扫书页浮出）</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+  #camwrap{position:fixed;inset:0}
+  /* A-Frame 场景铺满 */
+  a-scene{position:absolute;inset:0;width:100%;height:100%}
+  .topbar{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;gap:10px;
+    padding:10px 14px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent);color:#fff;pointer-events:none}
+  .topbar h1{font-size:17px;margin:0;letter-spacing:2px;color:#ffe9c9}
+  .topbar .sub{font-size:12px;color:#e9dcc4;opacity:.9}
+  #startMask{position:fixed;inset:0;z-index:30;background:rgba(24,18,12,.86);color:#f3ead7;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+  #startMask h2{margin:0;font-size:22px;letter-spacing:3px;color:#ffd9a0}
+  #startMask p{margin:0;font-size:13px;line-height:1.9;color:#d9cbb0;max-width:420px}
+  #startMask button{margin-top:8px;background:#b0392d;color:#fff;border:0;border-radius:26px;
+    padding:12px 30px;font-size:16px;letter-spacing:2px;cursor:pointer}
+  .bottombar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:10px;
+    padding:16px;pointer-events:none}
+  .bottombar button{pointer-events:auto;border:1px solid rgba(255,225,180,.55);background:rgba(30,22,14,.55);
+    color:#ffe9c9;border-radius:22px;padding:9px 20px;font-size:13.5px;letter-spacing:1px;cursor:pointer}
+  .bottombar button:active{background:rgba(176,57,45,.8)}
+  #status{position:fixed;left:50%;top:74px;transform:translateX(-50%);z-index:20;font-size:12.5px;
+    color:#fff;background:rgba(0,0,0,.45);padding:5px 14px;border-radius:16px;display:none}
+  #diag{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;display:none;
+    width:min(560px,92vw);max-height:88vh;overflow:auto;background:#1e1710;border:1px solid #8a6a3a;border-radius:12px;
+    padding:18px 20px;color:#f3ead7;font-size:13px;line-height:1.75;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+  #diag h3{margin:0 0 8px;color:#ffd9a0;font-size:16px;letter-spacing:1px}
+  #diag ul{margin:6px 0 10px;padding-left:18px}
+  #diag li.ok{color:#9fd38a}
+  #diag li.bad{color:#ff9b8a}
+  #diag code{background:#2c2218;padding:1px 5px;border-radius:4px;font-size:12px;color:#ffe1b0}
+  #diag .row{margin-top:10px;color:#cbbd9f;font-size:12.5px}
+  #diag .btns{display:flex;gap:10px;margin-top:14px}
+  #diag button{flex:1;background:#b0392d;color:#fff;border:0;border-radius:20px;padding:9px 0;font-size:13px;letter-spacing:1px;cursor:pointer}
+  #diag button.ghost{background:transparent;border:1px solid rgba(255,225,180,.5);color:#ffe9c9}
+</style>
+<script src="ar_assets/aframe.min.js?v=3"></script>
+<script src="ar_assets/mindar-image-aframe.prod.js?v=3"></script>
+</head>
+<body>
+<div id="camwrap">
+  <a-scene id="scene"
+    mindar-image="imageTargetSrc: ar_assets/target.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001;"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+    <a-assets>
+      <img id="pic" src="ar_assets/duck.png" crossorigin="anonymous">
+      <video id="vid" src="ar_assets/duck.mp4" preload="auto" playsinline muted loop crossorigin="anonymous"></video>
+    </a-assets>
+    <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false; rayOrigin: mouse"></a-camera>
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
+      <!-- 柔边浮出图：轻微上下浮动 + 微微摆动，像“立”在书页上 -->
+      <a-image id="floatpic" src="#pic"
+        position="0 0.05 0.15" scale="0.36 0.36 0.36"
+        material="transparent: true; alphaTest: 0.02; side: double"
+        animation="property: position; to: 0 0.12 0.21; dir: alternate; dur: 2400; loop: true; easing: easeInOutSine"
+        animation__sway="property: rotation; to: 0 0 2.2; dir: alternate; dur: 3600; loop: true; easing: easeInOutSine">
+      </a-image>
+      <!-- 视频：5 秒动态，点底部按钮切换 -->
+      <a-video id="floatvid" src="#vid" width="0.36" height="0.36" position="0 0.05 0.15" visible="false"
+        material="transparent: true">
+      </a-video>
+    </a-entity>
+  </a-scene>
+</div>
+
+<div class="topbar">
+  <h1>见字如面</h1>
+  <span class="sub">真 AR · 摄像头扫书页 → 形象浮出来</span>
+</div>
+<div id="status"></div>
+
+<div id="startMask">
+  <h2>开启真 AR</h2>
+  <p>① 点下面按钮，允许使用摄像头<br>② 把书页平放桌面，镜头正对着它、退开一点<br>③ 认出书页后，形象会浮在书页上（跟着书页动）</p>
+  <button id="startBtn">▶ 开启摄像头</button>
+</div>
+
+<div class="bottombar">
+  <button id="toggleBtn" style="display:none">切换：静态图 / 动态视频</button>
+</div>
+
+<div id="diag">
+  <h3>AR 没加载起来 —— 先看这份自检</h3>
+  <ul id="diagList"></ul>
+  <div class="row" id="diagTip"></div>
+  <div class="btns">
+    <button id="recheckBtn">重新检测</button>
+    <button id="backBtn" class="ghost">返回重试</button>
+  </div>
+</div>
+
+<script>
+const scene = document.getElementById('scene');
+const targetEl = document.getElementById('target');
+const pic = document.getElementById('floatpic');
+const vid = document.getElementById('floatvid');
+const vidEl = document.getElementById('vid');
+const statusEl = document.getElementById('status');
+const toggleBtn = document.getElementById('toggleBtn');
+const diagEl = document.getElementById('diag');
+let showingVideo = false;
+
+function showStatus(t){ statusEl.style.display='block'; statusEl.textContent=t; }
+
+const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck.mp4'];
+
+async function diagnose(){
+  const list = document.getElementById('diagList');
+  const tip  = document.getElementById('diagTip');
+  list.innerHTML = '';
+  const add = (ok, text) => {
+    const li = document.createElement('li');
+    li.className = ok ? 'ok' : 'bad';
+    li.textContent = (ok ? '✓ ' : '✗ ') + text;
+    list.appendChild(li);
+  };
+
+  // 1) 两个库有没有跑起来
+  const aframeOk = !!window.AFRAME;
+  add(aframeOk, 'A-Frame 库（aframe.min.js）' + (aframeOk ? ' 已加载' : ' 没加载起来'));
+  const mindarOk = !!(aframeOk && window.AFRAME.components && window.AFRAME.components['mindar-image-target']);
+  add(mindarOk, 'MindAR 库（mindar-image-aframe.prod.js）' + (mindarOk ? ' 已加载' : ' 没加载起来'));
+  const sys = !!(scene.systems && scene.systems['mindar-image-system']);
+  add(sys, 'AR 系统（mindar-image-system）' + (sys ? ' 已就绪' : ' 未注册'));
+
+  // 2) 五个素材逐个请求，看谁 404
+  let missing = [];
+  for (const name of ASSETS){
+    let ok = false, detail = '';
+    try{
+      const r = await fetch('ar_assets/' + name + '?t=' + Date.now(), {method:'HEAD'});
+      ok = r.ok; detail = 'HTTP ' + r.status;
+    }catch(e){ detail = '请求失败'; }
+    if(!ok) missing.push(name);
+    add(ok, '素材 ar_assets/' + name + (ok ? ' 可访问' : ' 取不到（' + detail + '）'));
+  }
+
+  // 3) 给出针对性原因
+  let msg = '';
+  if (location.protocol === 'file:'){
+    msg = '你是在双击 html 文件打开本页（file://）。本页必须通过服务地址打开：先在黑窗口里启动服务，然后浏览器输入 http://127.0.0.1:5000/ar';
+  } else if (missing.includes('aframe.min.js') || missing.includes('mindar-image-aframe.prod.js') || missing.includes('target.mind')){
+    msg = 'ar_assets 文件夹里的文件没被服务找到。请确认：① gen_server.py 是含 /ar_assets 路由的新版；② ar_assets 文件夹和 ar_真实一页.html 在同一层目录，里面 5 个文件齐全；③ 重启「一键启动.bat」后可访问 ar_assets/target.mind。';
+  } else if (!aframeOk || !mindarOk){
+    msg = '文件名都能取到但库没跑起来：通常是 ar_assets 里的 js 文件复制时损坏或没复制完（应约 1.3MB 和 1.7MB）。把整个 ar_assets 文件夹重新复制一遍，刷新页面重试。';
+  } else {
+    msg = '库和素材都正常，可能是浏览器版本偏旧或页面被缓存。按 Ctrl+F5 强制刷新后再点「开启摄像头」；仍不行换 Chrome / Edge 最新版。';
+  }
+  tip.textContent = '可能原因：' + msg;
+  diagEl.style.display = 'block';
+  showStatus('AR 未就绪，请看屏幕上的自检说明');
+}
+
+document.getElementById('recheckBtn').onclick = async () => {
+  diagEl.style.display = 'none';
+  await diagnose();
+};
+document.getElementById('backBtn').onclick = () => {
+  diagEl.style.display = 'none';
+  statusEl.style.display = 'none';
+  document.getElementById('startMask').style.display = 'flex';
+};
+
+document.getElementById('startBtn').onclick = async () => {
+  document.getElementById('startMask').style.display='none';
+  const sys = scene.systems && scene.systems['mindar-image-system'];
+  if (!sys){
+    // 库没加载起来：不要直接抛英文报错，走中文自检
+    await diagnose();
+    return;
+  }
+  try{
+    await sys.start();
+    showStatus('把书页放平，镜头对准它…');
+  }catch(e){
+    showStatus('摄像头开启失败：'+e.message);
+    // 常见：摄像头被别的软件占用 / 没给权限
+    if(String(e.message).toLowerCase().includes('permission') || String(e.message).toLowerCase().includes('notallowed')){
+      diagEl.style.display='block';
+      document.getElementById('diagList').innerHTML='';
+      document.getElementById('diagTip').textContent='摄像头权限被拒绝或被别的程序占用：请在地址栏左侧的锁/摄像头图标里允许摄像头，关掉微信、钉钉、腾讯会议等占用摄像头的软件，然后返回重试。';
+    }
+  }
+};
+
+targetEl.addEventListener('targetFound', () => {
+  showStatus('已认出书页 ✓');
+  toggleBtn.style.display='inline-block';
+});
+targetEl.addEventListener('targetLost', () => {
+  showStatus('跟丢了，把整页放进画面里');
+});
+
+toggleBtn.onclick = () => {
+  showingVideo = !showingVideo;
+  pic.setAttribute('visible', !showingVideo);
+  vid.setAttribute('visible', showingVideo);
+  if(showingVideo){
+    vidEl.currentTime = 0;
+    vidEl.play().catch(()=>{});
+    toggleBtn.textContent = '切回：静态图';
+  }else{
+    vidEl.pause();
+    toggleBtn.textContent = '切换：动态视频';
+  }
+};
+
+// 打开页面就安静地自检：库没起来直接弹中文诊断，不让人点进去才看到英文报错
+let _checkTries = 0;
+const _checkTimer = setInterval(() => {
+  _checkTries++;
+  const ok = !!window.AFRAME && !!(scene.systems && scene.systems['mindar-image-system']);
+  if (ok){ clearInterval(_checkTimer); return; }
+  if (_checkTries >= 10){ clearInterval(_checkTimer); diagnose(); }
+}, 500);
+</script>
+</body>
+</html>
