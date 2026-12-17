@@ -44,8 +44,8 @@
   #browserTip b{color:#ffe0a0}
   #browserTip .step{background:rgba(255,255,255,.13);border-radius:8px;padding:8px 10px;margin-top:8px}
 </style>
-<script src="ar_assets/aframe.min.js?v=6"></script>
-<script src="ar_assets/mindar-image-aframe.prod.js?v=6"></script>
+<script src="ar_assets/aframe.min.js?v=7"></script>
+<script src="ar_assets/mindar-image-aframe.prod.js?v=7"></script>
 </head>
 <body>
 <div id="camwrap">
@@ -56,8 +56,9 @@
     <a-assets>
       <img id="pic" src="ar_assets/duck.png" crossorigin="anonymous">
       <img id="glow" src="ar_assets/glow.png" crossorigin="anonymous">
-      <!-- 新动态主角：可灵神化鸳鸯透明GIF（全浏览器兼容，避免手机黑块） -->
-      <img id="vid" src="ar_assets/duck_v3.gif?v=6" crossorigin="anonymous">
+      <!-- 鸳鸯36帧精灵图：AR引擎不播放GIF，改为逐帧绘制到canvas -->
+      <img id="sheet" src="ar_assets/duck_sheet.png?v=7" crossorigin="anonymous">
+      <canvas id="gifCanvas" width="200" height="200"></canvas>
     </a-assets>
     <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false; rayOrigin: mouse"></a-camera>
     <a-entity id="target" mindar-image-target="targetIndex: 0">
@@ -114,7 +115,7 @@
           material="transparent: true; alphaTest: 0.02; side: double; opacity: 1">
         </a-image>
         <!-- 动态主角（透明GIF）默认显示，a-image 播放 GIF 全浏览器兼容 -->
-        <a-image id="floatvid" src="#vid" width="1" height="1" visible="true"
+        <a-image id="floatvid" src="#gifCanvas" width="1" height="1" visible="true"
           material="transparent: true; alphaTest: 0.05; side: double; opacity: 1">
         </a-image>
       </a-entity>
@@ -131,7 +132,7 @@
 <div id="browserTip">
   <b>⚠ 当前在微信/QQ内置浏览器打开</b>
   <div>这里的摄像头 AR 通常无法运行。请点右上角 <b>···</b> → 选 <b>「在浏览器打开」</b>，用 Chrome / Edge / 系统浏览器打开本页。</div>
-  <div class="step">也可以复制网址到手机浏览器打开：<b>https://tututud123.github.io/shanhaijing-ar/?v=6</b></div>
+  <div class="step">也可以复制网址到手机浏览器打开：<b>https://tututud123.github.io/shanhaijing-ar/?v=7</b></div>
 </div>
 
 <div id="startMask">
@@ -159,7 +160,26 @@ const scene = document.getElementById('scene');
 const targetEl = document.getElementById('target');
 const pic = document.getElementById('floatpic');
 const vid = document.getElementById('floatvid');
-const vidEl = document.getElementById('vid');
+// 鸳鸯逐帧动画：AR引擎不播放GIF，用canvas从精灵图逐帧取帧画，A-Frame每帧刷新纹理
+const gifCanvas = document.getElementById('gifCanvas');
+const gctx = gifCanvas.getContext('2d');
+const sheetImg = document.getElementById('sheet');
+const GF = {cols:6, rows:6, size:200, count:36, fps:14};
+let gfIndex = 0, gfLast = 0;
+function drawGifFrame(now){
+  requestAnimationFrame(drawGifFrame);
+  if(now - gfLast < 1000/GF.fps) return;
+  gfLast = now;
+  if(!sheetImg.complete || !sheetImg.naturalWidth) return;
+  const col = gfIndex % GF.cols, row = Math.floor(gfIndex / GF.cols);
+  gctx.clearRect(0, 0, GF.size, GF.size);
+  gctx.drawImage(sheetImg, col*GF.size, row*GF.size, GF.size, GF.size, 0, 0, GF.size, GF.size);
+  gfIndex = (gfIndex + 1) % GF.count;
+  // 通知 A-Frame 纹理已更新
+  const mesh = vid.getObject3D && vid.getObject3D('mesh');
+  if(mesh && mesh.material && mesh.material.map){ mesh.material.map.needsUpdate = true; }
+}
+requestAnimationFrame(drawGifFrame);
 const statusEl = document.getElementById('status');
 const toggleBtn = document.getElementById('toggleBtn');
 const diagEl = document.getElementById('diag');
@@ -361,7 +381,7 @@ buildOrbitDots();
 buildInkFragments();
 requestAnimationFrame(flightTick);
 
-const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck_v3.gif','glow.png'];
+const ASSETS = ['aframe.min.js','mindar-image-aframe.prod.js','target.mind','duck.png','duck_sheet.png','glow.png'];
 
 async function diagnose(){
   const list = document.getElementById('diagList');
@@ -475,7 +495,7 @@ toggleBtn.onclick = () => {
   showingVideo = !showingVideo;
   pic.setAttribute('visible', !showingVideo);
   vid.setAttribute('visible', showingVideo);
-  toggleBtn.textContent = showingVideo ? '切回：动态GIF' : '切换：动态GIF';
+  toggleBtn.textContent = showingVideo ? '切回：灵动鸳鸯' : '切换：灵动鸳鸯';
 };
 
 // 微信/QQ内置浏览器不支持本 AR，直接顶部醒目提示
